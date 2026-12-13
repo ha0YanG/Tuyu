@@ -1,0 +1,124 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>图屿 · 可配置版</title><style>/*STYLE*/</style>
+</head>
+<body>
+<header>
+  <div class="brand"><svg width="37" height="37" viewBox="0 0 40 40" fill="none" aria-hidden="true"><rect width="40" height="40" rx="11" fill="#eb672e"/><g stroke="white" stroke-width="1.45"><path d="M6 23C8 17 13 15 15 10S24 3 29 9S30 16 34 22S31 34 24 33S15 36 10 32S5 27 6 23Z"/><path d="M10 23C12 19 16 17 18 12S26 9 27 14S33 24 29 28S23 28 18 30S8 28 10 23Z"/><path d="M15 22Q19 18 21 15T25 19Q29 26 23 25L18 26Q12 27 15 22Z"/></g></svg>图屿</div>
+  <span class="subtitle">地图壁纸工坊</span><div class="spacer"></div>
+  <button id="services" title="地图服务设置" aria-label="地图服务设置" data-icon="layers"><span>地图服务</span></button>
+  <button id="help" title="使用帮助" data-icon="help"><span>使用帮助</span></button>
+  <button id="reset" title="重置全部设置" data-icon="reset"><span>重置</span></button>
+  <button id="share" data-icon="share" title="快速分享或应用特征码" aria-label="快速分享"><span>快速分享</span></button>
+  <button class="primary" id="save" data-icon="save" disabled><span>导出壁纸</span></button>
+</header>
+<main>
+  <section class="stage" id="stage" aria-label="地图取景">
+    <div class="search" id="searchBox">
+      <form id="searchForm"><i data-icon="search"></i><input type="search" id="search" aria-label="搜索城市或输入经度,纬度" autocomplete="off" placeholder="搜索城市或输入经纬度"><button type="button" id="locate" title="使用我的位置" aria-label="使用我的位置" data-icon="locate"></button></form>
+      <button id="demoSwitch" data-icon="layers">虚构演示 · 配置地图服务</button>
+      <div id="results" hidden></div>
+    </div>
+    <div class="compass" aria-hidden="true"><b>N</b><svg viewBox="0 0 34 34" width="36"><circle cx="17" cy="17" r="15" fill="none" stroke="#c1c1bc"/><path d="M17 0v4m0 26v4M0 17h4m26 0h4" stroke="#999"/><path fill="#e66b31" d="M17 5l4 12h-8z"/><path fill="#4d4d49" d="M17 29l4-12h-8z"/></svg></div>
+    <div id="board"><div id="paper"><canvas id="screen" tabindex="0" aria-label="拖动或用方向键移动地图，滚轮、双指或加减键缩放"></canvas></div></div>
+    <div class="zoom"><button id="less" data-icon="minus" title="缩小" aria-label="缩小"></button><button id="scale" title="还原缩放">100%</button><button id="more" data-icon="plus" title="放大" aria-label="放大"></button><span></span><button id="recenter" title="回到所选位置" aria-label="回到所选位置" data-icon="fit"></button><button id="preview" title="大图预览" aria-label="大图预览" data-icon="expand"></button></div>
+    <button id="position" title="复制中心坐标" data-icon="cross"><span></span></button><button id="sources" data-icon="info">地图数据</button>
+    <div id="sourceLine" hidden></div>
+    <div id="status" role="status" hidden></div><button id="exit" data-icon="close" hidden>退出预览</button>
+  </section>
+  <aside>
+    <div class="settings">
+      <section><div class="row"><h2>图纸比例</h2><button id="rotate" data-icon="rotate" title="切换横竖方向">切换横竖</button></div><div id="ratios" class="choices"></div>
+        <label id="watchRow" hidden>Apple Watch<select id="watch" aria-label="Apple Watch 表款"></select></label>
+        <label id="duoRow" hidden>iPhone Duo<select id="duo" aria-label="iPhone Duo 屏幕"></select></label>
+      </section>
+      <section><h2>地图风格</h2><div id="themes" class="choices"></div>
+        <div id="palettePanel" hidden>
+          <div class="row"><select id="library" aria-label="我的配色方案"></select><button id="removePalette" disabled>删除</button></div>
+          <div id="colors"></div>
+          <div class="row"><input id="paletteName" maxlength="20" placeholder="输入方案名称" aria-label="配色方案名称"><button id="savePalette">保存方案</button></div>
+          <p>点色块可调色，方案保存在当前浏览器。</p>
+        </div>
+      </section>
+      <section><h2>图层调节</h2><div id="controls"></div></section>
+      <section class="caption"><div class="row"><h2>文字标注</h2><input aria-label="显示文字标注" class="switch" id="label" type="checkbox" checked></div>
+        <div id="typography"><div class="name"><i data-icon="type"></i><input id="city" maxlength="32" aria-label="壁纸标题" placeholder="输入壁纸标题" value="SHAOXING"></div>
+        <div class="fontRow">
+          <select id="font" aria-label="标注字体"></select>
+          <button id="localFonts" title="浏览电脑上的字体">本机字体</button>
+          <button id="importFont" title="导入 TTF、OTF、WOFF 或 WOFF2 文件">导入字体</button>
+          <input id="fontFile" type="file" accept=".ttf,.otf,.woff,.woff2" hidden>
+        </div>
+        <div class="row"><label for="coords"><input type="checkbox" checked id="coords">显示经纬度</label><select id="placement" aria-label="标注位置预设"><option value="0.77">底部居中</option><option value="0.5">画面中心</option><option value="0.21">顶部居中</option><option value="" disabled>自定义位置</option></select></div>
+        <label class="vertical" title="也可以在画面上直接上下拖动文字">垂直位置<input id="vertical" type="range" min="0" max="100" step="0.1" aria-label="文字垂直位置"><output id="verticalVal" for="vertical"></output></label></div>
+      </section>
+    </div>
+    <section class="export"><div class="row"><h2>导出分辨率</h2><output id="pixels"></output></div><div class="choices" id="sizes"></div></section>
+  </aside>
+</main>
+<dialog><div class="row"><h2 id="dialogName"></h2><button data-icon="close" id="dismiss" aria-label="关闭"></button></div>
+<div id="guide"><h3>选择取景位置</h3><p>搜索城市、拼音或英文名，或输入 WGS84 十进制度坐标（经度在前，如 120.5827, 30.0516）。定位按钮仅在你点击后向浏览器申请位置权限。</p>
+<h3>调整画面</h3><p>拖动地图或用方向键移动，滚轮、触控板、双指捏合或加减键缩放。点击百分比恢复缩放，取景框按钮回到所选地点。拖动地图时，坐标随中心更新，标题保持不变，可自行修改。</p>
+<h3>调整文字标注</h3><p>按住标题或经纬度上下拖动，或用「垂直位置」滑块微调。百分比从上往下计算，文字会在画面边缘自动留白。标题和经纬度共用字体，缺字时浏览器会尝试使用其他字体。</p>
+<p>点击「本机字体」并允许浏览器读取字体列表，或导入 TTF、OTF、WOFF、WOFF2。字体仅在当前页面使用，不会上传或嵌入 PNG，刷新后需重新选择或导入。</p>
+<h3>自定义与分享</h3><p>先选一种地图风格，再点「自定义」，即可基于这套颜色修改。输入名称后保存，重命名保存可另存一份。方案保存在当前浏览器，清除网站数据或移动网页文件后可能无法读取，请用特征码备份。</p>
+<p>点「快速分享」复制特征码。接收方在同一入口粘贴并应用即可恢复取景和设置，收到的配色不会覆盖已保存的方案。特征码含精确中心位置，不含地图数据或字体文件。</p>
+<h3>保存 PNG 壁纸</h3><p>iPhone 为 9:19.5，Mac 为 16:10，正方形为 1:1。Duo 支持展开内屏（2670 × 1878）和折叠外屏（1398 × 2034），可切换横竖方向。Duo 和 Watch 默认导出原生尺寸，也可选 1K、2K、3K、4K，分别按长边 1024、2048、3072、4096 像素生成。地形和影像的细节受源数据限制。</p>
+<p>署名写入 PNG 的 Copyright 和 XMP 版权字段，不叠加到画面。在线地图可在「地图数据」复制当前署名。公开使用前请核对地图审核要求和来源许可，按要求在图片附近标注。需要画面内署名的服务不适用。</p>
+<h3>更换服务</h3><p>首次打开使用程序生成的虚构城市「云津」。点击「地图服务」→「在线地图」可查看现用预设或填写自己的服务，点击「测试连接」核对样点，再「保存并应用」。测试和在线浏览会向所选服务发送瓦片编号。切回演示后不再取图。</p>
+<p>城市搜索在本机进行，可在「地图服务」导入 GeoNames 城市库。浏览器可能阻止本地网页保存设置，建议导出配置备份。演示码与真实地图码需在对应模式打开。作品用于视觉创作，不作测绘或导航依据。</p></div>
+<div id="credits"><h3>当前数据来源</h3><p id="currentSources"></p>
+<div id="publication" hidden><button id="copySources">复制当前署名</button><p>请把署名放在公开图片附近，按地区补充高程来源，并核对地图公开展示要求。平台可能删除图片元数据。</p></div>
+<h3>可选预设 · 矢量地图</h3><p><a href="https://openfreemap.org/">OpenFreeMap</a> · © <a href="https://openmaptiles.org/">OpenMapTiles</a> · © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap 贡献者</a>，ODbL。可配置版未内置真实瓦片。</p>
+<h3>纹理与地形</h3><p>城市纹理取自建筑、用地等矢量要素。自定义卫星纹理默认关闭，请确认影像允许重着色及无画面署名导出。</p>
+<p>高程：<a href="https://registry.opendata.aws/terrain-tiles/">Mapzen Terrain Tiles</a>。SRTM、GMTED2010、3DEP：USGS；ETOPO1：NOAA。<a href="https://github.com/tilezen/joerd/blob/master/docs/attribution.md">各地区高程数据来源</a>。</p><p>城市索引：<a href="https://www.geonames.org/">GeoNames</a>（cities15000，经过筛选和转换，CC BY 4.0）。分享作品时请保留署名。</p>
+<details><summary>项目、其他数据与开源组件许可</summary><pre>ArcticDEM: DigitalGlobe, Inc. imagery; NSF awards 1043681, 1559691, 1542736. Australia © Commonwealth of Australia (Geoscience Australia) 2017. Austria © offene Daten Österreichs – Digitales Geländemodell (DGM) Österreich. Canada: information licensed under the Open Government Licence – Canada. Europe: EU-DEM, Copernicus data funded by the European Union. Mexico: INEGI, Continental relief, 2016. New Zealand: Copyright 2011 Crown copyright (c) Land Information New Zealand and the New Zealand Government (All rights reserved). Norway © Kartverket. United Kingdom © Environment Agency copyright and/or database right 2015. All rights reserved.
+
+LIBRARY-LICENSES</pre></details></div></dialog>
+<dialog id="fontDialog" aria-labelledby="fontTitle">
+  <div class="row"><h2 id="fontTitle">本机字体</h2><button id="closeFonts" data-icon="close" aria-label="关闭字体库"></button></div>
+  <p id="fontHint"></p>
+  <form id="fontForm"><input id="fontSearch" type="search" placeholder="搜索或输入字体名称" aria-label="搜索或输入字体名称" autocomplete="off" maxlength="150"><button type="submit">使用</button></form>
+  <div id="fontResults"></div>
+</dialog>
+<dialog id="shareDialog" aria-labelledby="shareTitle">
+  <div class="row"><h2 id="shareTitle">快速分享</h2><button id="closeShare" data-icon="close" aria-label="关闭分享"></button></div>
+  <p id="summary"></p>
+  <label for="shareOut">当前壁纸特征码</label>
+  <textarea id="shareOut" readonly spellcheck="false" rows="3"></textarea>
+  <p>包含精确中心位置、缩放、配色、图层、文字和导出尺寸。不含图片或字体文件。</p>
+  <button id="copyCode" data-icon="copy">复制特征码</button>
+  <label for="shareIn">应用他人的特征码</label>
+  <textarea id="shareIn" rows="3" placeholder="粘贴 TY1- 地图码或 TYD1- 演示码" maxlength="4096" spellcheck="false" autocapitalize="off"></textarea>
+  <p id="shareError" role="alert" hidden></p>
+  <button id="applyCode" class="primary" disabled>应用特征码</button>
+</dialog>
+<dialog id="serviceDialog" aria-labelledby="serviceTitle">
+  <div class="row"><h2 id="serviceTitle">地图服务设置</h2><button id="closeServices" data-icon="close" aria-label="取消并关闭"></button></div>
+  <div id="modeTabs"><button id="demoMode">虚构演示</button><button id="onlineMode">在线地图</button></div>
+  <div id="serviceBody">
+    <div id="demoInfo"><h3>云津 · 虚构城市</h3><p>道路、河流、建筑与地形均由程序生成。无需联网即可体验拖动取景、配色、文字、分享与壁纸导出。</p><button id="connect">配置真实地图 →</button></div>
+    <div id="onlineInfo" hidden>
+      <p>请使用已获授权的 HTTPS 服务，采用 Web Mercator（EPSG:3857）和 XYZ 编号。测试连接会请求上海样点（12/3430/1673）。只覆盖其他地区的服务可跳过测试，保存后搜索目标地点。</p>
+      <div id="serviceLayers"></div>
+      <details id="placesBox">
+        <summary>城市搜索 <span>GeoNames · 本地文件</span></summary>
+        <label><input id="enableCities" type="checkbox"> 启用已导入的城市库</label>
+        <p>不导入也能搜索常用城市或输入坐标。可下载 <a href="https://download.geonames.org/export/dump/cities15000.zip" target="_blank" rel="noreferrer">cities15000.zip</a>，选择 ZIP 或解压后的 TXT。仅在本机解析，保存后生效。</p>
+        <div class="row"><button id="loadCities">选择文件</button><button id="clearCities">清除城市库</button></div>
+        <input id="citiesFile" type="file" accept=".zip,.txt" hidden><p id="cityStatus"></p>
+      </details>
+      <p>保存后会联网取图，浏览器会记住在线模式。API Key 仅在当前页面有效，刷新后需重新填写。请勿把密钥写进地址或署名。使用前请核对服务的缓存、导出与署名许可。</p>
+    </div>
+  </div>
+  <div id="serviceFeedback" role="status" hidden></div>
+  <div class="row" id="serviceActions">
+    <button id="loadConfig">导入配置</button><button id="saveConfig">导出配置</button><button id="defaults">恢复预设</button>
+    <input type="file" id="configFile" accept=".json,application/json" hidden>
+    <button id="useServices" class="primary">保存并应用</button>
+  </div>
+</dialog>
+<div id="toast" role="status" hidden></div>
+<script>/*CODE*/</script></body></html>

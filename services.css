@@ -1,0 +1,60 @@
+#services{background:#fff1e8;color:#a84115}
+#services:hover,#demoSwitch:hover{background:#ffe7d7}
+#demoSwitch{width:100%;height:44px;color:#9f401a;font-size:13px;gap:10px}
+#sourceLine{position:absolute;bottom:1px;left:0;right:0;display:flex;align-items:center;justify-content:center;gap:8px;flex-wrap:wrap;overflow:auto;max-height:22px;background:#fffffff0;font:11px/1.4 -apple-system,sans-serif;color:#4f5556;padding:2px 5px;overflow-wrap:anywhere}
+#sourceLine a{color:inherit;text-decoration:none}
+#sourceLine a:hover{text-decoration:underline}
+#currentSources{overflow-wrap:anywhere}
+#copySources{color:#a84115;background:#fff1e8;padding:0 12px;height:34px;font-size:13px}
+body.full .realMap #board{bottom:28px!important}
+.realMap #sourceLine{z-index:2}
+#serviceDialog[open]{width:min(564px,94vw);max-height:91dvh;display:flex;flex-direction:column;overflow:hidden;padding:22px 24px 17px}
+#serviceDialog>div:not(#serviceBody){flex:none}
+#serviceBody{overflow:auto;min-height:0;scrollbar-width:thin;padding:0 4px 12px 0}
+#serviceDialog button{font-size:13px;font-weight:500;height:34px;padding:0 11px}
+#closeServices{width:34px}
+#modeTabs{display:grid;grid-template-columns:1fr 1fr;border-radius:10px;background:#f3f3f0;padding:4px;margin:16px 0 6px}
+#modeTabs button[aria-pressed=true]{background:white;box-shadow:0 1px 4px #30251521;font-weight:600;color:#b44113}
+#modeTabs button[aria-pressed=false]{background:transparent;color:#5e625d}
+#demoInfo{padding:1px 5px 10px}
+#demoInfo button,#serviceBody button{margin-top:10px;color:#ae4215;background:#fff1e8}
+#serviceBody button:hover{background:#ffe6d7}
+#serviceBody details{border:1px solid #dedfd9;border-radius:10px;padding:0 13px;margin:12px 0;background:white}
+#serviceBody details[open]{padding-bottom:12px}
+#serviceBody summary{position:relative;padding:10px 0;font-weight:600;color:#292c2b}
+#serviceBody summary span{float:right;font-weight:400;color:#606861;font-size:12px}
+#serviceBody label{gap:8px}
+#serviceBody label input[type=checkbox]{height:16px;width:16px}
+.layerFields label{display:grid;grid-template-columns:64px minmax(0,1fr);margin-top:8px}
+.layerFields input,.layerFields select{font-size:13px;padding:0 9px;color:#383a38;width:100%;border:1px solid #dcddd9;height:35px;border-radius:7px}
+.layerFields input:focus{border-color:var(--accent);box-shadow:0 0 0 2px #f476351f}
+#serviceBody .row button:last-child{background:transparent;color:#5b5e5b}
+#serviceBody .row button:last-child:hover{background:#f1f1ef}
+#serviceBody p,#serviceFeedback,.layerFields output{font-size:12px;line-height:1.65;overflow-wrap:anywhere}
+.layerFields output:not(:empty){display:block;margin-top:8px}
+#serviceFeedback{padding:9px 0;color:#406458}
+#serviceActions{border-top:1px solid var(--edge);padding-top:14px;gap:5px}
+#serviceActions button:not(.primary){border:1px solid var(--edge)}
+#serviceActions .primary{margin-left:auto}
+#serviceDialog .problem{color:#b03617}
+#serviceDialog .success{color:#17744b}
+#controls label:has(input:disabled){opacity:.48}
+#controls input:disabled{cursor:not-allowed}
+@media(max-width:900px){#help span,#reset span{display:none}}
+@media(max-width:760px){
+  #serviceDialog[open]{padding:14px}
+  #serviceDialog button{font-size:12px;padding:0 7px}
+  #serviceActions{flex-wrap:wrap}
+  #demoSwitch{height:36px;font-size:12px}
+  .realMap .zoom{bottom:39px}
+  .realMap #sources,.realMap #position{bottom:42px}
+  .realMap #sourceLine{font-size:10px;gap:0 7px;max-height:34px}
+  .realMap #status{bottom:82px}
+  .layerFields label{grid-template-columns:54px minmax(0,1fr)}
+}
+@media(max-width:390px){
+  #serviceActions{display:grid;grid-template-columns:repeat(3,1fr)}
+  #useServices{grid-column:1/-1;width:100%;margin-top:4px}
+  header button:not(.primary){padding:0 6px}
+}
+@media(max-width:345px){header .brand{font-size:0;gap:0}}
