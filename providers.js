@@ -8,10 +8,11 @@ export const formats={
   sat:{xyz:'XYZ · JPEG / PNG'}
 }
 export const preset=example
+const eoxNotice='EOxCloudless https://cloudless.eox.at by EOX IT Services GmbH (Contains modified Copernicus Sentinel data 2016)'
 export const eox2016={
   enabled:true,type:'xyz',visible:true,
   url:'https://tiles.maps.eox.at/wmts/1.0.0/s2cloudless_3857/default/g/{z}/{y}/{x}.jpg',
-  attribution:'EOxCloudless https://cloudless.eox.at by EOX IT Services GmbH (Contains modified Copernicus Sentinel data 2016) · Recolored · CC BY 4.0 https://creativecommons.org/licenses/by/4.0/'
+  attribution:eoxNotice+' · Recolored · CC BY 4.0 https://creativecommons.org/licenses/by/4.0/'
 }
 export function isEox(url){
   try{return /(^|\.)eox\.at\.?$/i.test(new URL(url).hostname)}catch{return false}
@@ -63,12 +64,27 @@ export function writeConfig(config){
   catch{return false}
 }
 export function requiresKey(layer){return layer.enabled&&layer.url.includes('{key}')}
+// Only shorten an exact preset. Custom wording can carry additional licence conditions.
+const vectorNotice='© OpenMapTiles.org © OpenStreetMap openstreetmap.org/copyright'
+// Keep the known originals independent of the editable providers.example.json.
+const vectorURL='https://tiles.openfreemap.org/planet'
+const terrainURL='https://s3.amazonaws.com/elevation-tiles-prod/terrarium/{z}/{x}/{y}.png'
+const displayNotices=[
+  [eox2016.url,eox2016.attribution,eoxNotice],
+  [vectorURL,'OpenFreeMap · © OpenMapTiles https://openmaptiles.org/ · © OpenStreetMap contributors (ODbL) https://www.openstreetmap.org/copyright',vectorNotice],
+  [vectorURL,'OpenFreeMap · © OpenMapTiles · © OpenStreetMap contributors (ODbL) https://www.openstreetmap.org/copyright',vectorNotice],
+  [terrainURL,'Mapzen Terrain Tiles · USGS / NOAA and regional providers: https://github.com/tilezen/joerd/blob/master/docs/attribution.md','Mapzen · USGS / NOAA']
+]
+function displayNotice(layer){
+  const match=displayNotices.find(([url,full])=>url===layer.url&&full===layer.attribution)
+  return match?match[2]:layer.attribution
+}
 export function credits(config,view,missing,visibleOnly=false){
   if(config.mode==='demo')return visibleOnly?[]:['Tuyu · Fictional cartography / procedural demonstration']
   const list=[config.vector]
   if(config.terrain.enabled&&view.terrain&&!missing.has('dem'))list.push(config.terrain)
   if(config.satellite.enabled&&view.texture&&!missing.has('sat'))list.push(config.satellite)
-  return list.filter(layer=>!visibleOnly||layer.visible||isEox(layer.url)).map(layer=>layer.attribution)
+  return list.filter(layer=>!visibleOnly||layer.visible||isEox(layer.url)).map(layer=>visibleOnly?displayNotice(layer):layer.attribution)
 }
 async function request(url,signal,limit){
   const controller=new AbortController()

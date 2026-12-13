@@ -1,9 +1,9 @@
 import {themes,paletteFor,clamp,wrap,project,degrees,format,surface,clearTiles,extent,load,paint,caption,vectors} from './map.js'
 import {setupServices} from './settings.js'
-import {credits,preset} from './providers.js'
+import {credits,preset,eox2016} from './providers.js'
 import {thumbnailDemo} from './demo.js'
 import {withCredits} from './png.js'
-import {setupCreditLayout,paintCredits} from './attribution.js'
+import {setupCreditLayout,layoutCredits,paintCredits} from './attribution.js'
 import {defaultFont,setupFonts} from './fonts.js'
 import {setupPalettes} from './palettes.js'
 import {setupSharing,isWatch,isDuo,ratios,watches,duoScreens,nativeSize} from './sharing.js'
@@ -124,7 +124,7 @@ for(const [key,name] of controls){
 byId('label').onchange=()=>{view.label=byId('label').checked;byId('typography').hidden=!view.label;draw()}
 byId('coords').onchange=()=>{view.coords=byId('coords').checked;draw()}
 function positionLabel(value){
-  view.placement=Math.round(value*1000)/1000
+  view.placement=clamp(Math.round(value*1000)/1000,0,1)
   draw()
 }
 placement.onchange=()=>positionLabel(+placement.value)
@@ -132,11 +132,11 @@ vertical.oninput=()=>positionLabel(+vertical.value/100)
 function updatePlacement(){
   vertical.disabled=!captionBox
   vertical.min=captionBox?.min??0;vertical.max=captionBox?.max??100
-  if(captionBox)view.placement=captionBox.position
-  vertical.value=(view.placement*100).toFixed(1)
+  const actual=captionBox?.position??view.placement
+  vertical.value=(actual*100).toFixed(1)
   vertical.style.setProperty('--val',100*(vertical.value-vertical.min)/(vertical.max-vertical.min)+'%')
   byId('verticalVal').textContent=+vertical.value+'%'
-  placement.value=[.77,.5,.21].includes(view.placement)?String(view.placement):''
+  placement.value=[.77,.5,.21].includes(actual)?String(actual):''
 }
 byId('city').oninput=()=>{view.city=byId('city').value;draw()}
 function resize(){
@@ -154,6 +154,13 @@ function resize(){
   if(screen.width!==pixelWidth||screen.height!==pixelHeight){screen.width=pixelWidth;screen.height=pixelHeight;draw()}
 }
 new ResizeObserver(resize).observe(stage)
+function compose(context,source,settings,config,position){
+  paint(context,source,settings)
+  const box=layoutCredits(context,credits(config,settings,source.missing,true),exportSize(settings),position)
+  const title=caption(context,settings,box)
+  paintCredits(context,box,paletteFor(settings).paper)
+  return {box,title}
+}
 function draw(){
   if(renderFrame)return
   renderFrame=requestAnimationFrame(()=>{
@@ -161,11 +168,13 @@ function draw(){
     byId('scale').textContent=+(view.zoom*100).toFixed(view.zoom<.1?1:0)+'%'
     byId('position').querySelector('span').textContent=format(view).replace('   |   ','  ')
     if(!scene)return
-    paint(display,scene,view);captionBox=caption(display,view);updatePlacement()
-    creditBox=paintCredits(display,credits(provider.config,view,scene.missing,true),exportSize(view),creditLayout.position)
+    const rendered=compose(display,scene,view,provider.config,creditLayout.position)
+    creditBox=rendered.box
+    captionBox=rendered.title
+    updatePlacement()
     byId('creditLayout').hidden=!creditBox
     byId('creditHint').classList.toggle('problem',!!creditBox?.overflow)
-    if(creditBox)byId('creditHint').textContent=creditBox.overflow?'署名超出画面，请调小字号或增大导出尺寸。':'可直接拖动署名。导出字号 '+creditBox.size+' px。'
+    if(creditBox)byId('creditHint').textContent=creditBox.overflow?'署名空间不足，请移动署名、调小字号或增大导出尺寸。':'可直接拖动署名。导出字号 '+creditBox.size+' px。'
     lock()
   })
 }
@@ -317,7 +326,8 @@ function updateSources(){
     else line.append(' · '+config.terrain.attribution)
   }
   if(view.texture&&config.satellite.enabled&&!missing.has('sat')){
-    line.append(' · '+config.satellite.attribution)
+    if(config.satellite.url===eox2016.url)link('EOxCloudless 2016','https://cloudless.eox.at')
+    else line.append(' · '+config.satellite.attribution)
   }
   if(cities.length)link('GeoNames','https://www.geonames.org/')
   line.title=byId('currentSources').textContent
@@ -420,9 +430,8 @@ save.onclick=async()=>{
   try{
     await new Promise(resolve=>setTimeout(resolve,32))
     const output=surface(...exportSize(snapshot))
-    paint(output,source,snapshot);caption(output,snapshot)
-    const box=paintCredits(output,credits(sourceConfig,snapshot,source.missing,true),exportSize(snapshot),position)
-    if(box?.overflow)return toast('署名超出画面，请调小字号或增大导出尺寸')
+    const {box}=compose(output,source,snapshot,sourceConfig,position)
+    if(box?.overflow)return toast('署名空间不足，请移动署名、调小字号或增大导出尺寸')
     const blob=await new Promise(resolve=>output.canvas.toBlob(resolve,'image/png'))
     if(!blob)throw new Error('PNG')
     const link=document.createElement('a'),url=URL.createObjectURL(withCredits(blob,credits(sourceConfig,snapshot,source.missing)))

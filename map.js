@@ -238,7 +238,7 @@ export function paint(context,scene,view){
   vignette.addColorStop(0,'#00000000');vignette.addColorStop(1,palette.paper?'#37270d12':'#03050b55')
   context.fillStyle=vignette;context.fillRect(0,0,width,height)
 }
-export function caption(context,view){
+export function caption(context,view,credit){
   const {width,height}=context.canvas,palette=paletteFor(view),short=Math.min(width,height)
   const title=view.city.trim()
   if(!view.label||(!title&&!view.coords))return null
@@ -258,7 +258,18 @@ export function caption(context,view){
   if(view.coords)line(format(view),`500 ${size*.39}px ${view.font}`,width*.86,title?size*.97:0)
   const top=Math.min(...lines.map(row=>row.top)),bottom=Math.max(...lines.map(row=>row.bottom))
   const min=Math.ceil((size*.3-top)/height*1000),max=Math.floor((height-size*.3-bottom)/height*1000)
-  const position=clamp(Math.round(view.placement*1000),min,max)/1000,middle=height*position
+  let target=clamp(Math.round(view.placement*1000),min,max)
+  const halfWidth=Math.max(...lines.map(row=>row.wide))/(2*width)
+  if(credit&&!credit.overflow&&credit.left/credit.width<.5+halfWidth&&(credit.left+credit.wide)/credit.width>.5-halfWidth){
+    const above=Math.floor(1000*(credit.top/credit.height-(bottom+size*.24)/height))
+    const below=Math.ceil(1000*((credit.top+credit.tall)/credit.height+(size*.24-top)/height))
+    if(target>above&&target<below){
+      const options=[above,below].filter(value=>value>=min&&value<=max)
+      if(options.length)target=options.sort((a,b)=>Math.abs(a-target)-Math.abs(b-target))[0]
+      else credit.overflow=true
+    }
+  }
+  const position=target/1000,middle=height*position
   const haze=context.createRadialGradient(width/2,middle,0,width/2,middle,size*5)
   haze.addColorStop(0,palette.paper?'#fff8e38a':'#0003097d');haze.addColorStop(1,palette.paper?'#fff8e300':'#00030900')
   context.fillStyle=haze;context.fillRect(0,0,width,height)
@@ -268,6 +279,5 @@ export function caption(context,view){
     context.fillText(row.text,width/2,middle+row.offset,row.limit)
   }
   context.restore()
-  return {min:min/10,max:max/10,position,top:(middle+top)/height,bottom:(middle+bottom)/height,
-    halfWidth:Math.max(...lines.map(row=>row.wide))/(2*width)}
+  return {min:min/10,max:max/10,position,top:(middle+top)/height,bottom:(middle+bottom)/height,halfWidth}
 }

@@ -1,50 +1,82 @@
-const defaults={x:100,y:100,size:100}
+const defaults={x:50,y:100,size:100}
 const storage='tuyu.creditLayout.v1'
 const clamp=(number,min,max)=>Math.max(min,Math.min(max,number))
 
 function wrap(context,text,width){
-  const lines=[]
-  let line=''
-  for(const word of text.split(/\s+/)){
-    const next=line?line+' '+word:word
-    if(context.measureText(next).width<=width){line=next;continue}
-    if(line)lines.push(line)
-    line=''
-    for(const char of word){
-      if(line&&context.measureText(line+char).width>width){lines.push(line);line=''}
-      line+=char
+  const measure=value=>context.measureText(value).width
+  if(measure(text)<=width)return [text]
+  // Keep the product, URL and company together when the two clauses fit.
+  const clauses=text.split(/ (?=\(Contains modified Copernicus )/)
+  if(clauses.length===2&&clauses.every(line=>measure(line)<=width))return clauses
+  const words=text.trim().replace(/© /g,'©\u00a0').split(/[ \t]+/).map(word=>word.replace('©\u00a0','© '))
+  function fit(limit){
+    const lines=[]
+    let line=''
+    for(const word of words){
+      const next=line?line+' '+word:word
+      if(measure(next)<=limit){line=next;continue}
+      if(line)lines.push(line)
+      line=word
+      if(measure(word)>limit){
+        line=''
+        for(const char of word){
+          if(line&&measure(line+char)>limit){lines.push(line);line=''}
+          line+=char
+        }
+      }
     }
+    if(line)lines.push(line)
+    return lines
   }
-  if(line)lines.push(line)
+  // Balance the lines without adding rows or splitting a word that would fit.
+  let lines=fit(width),low=Math.max(...words.map(measure)),high=width
+  if(clauses.length===2){
+    const grouped=clauses.flatMap(part=>wrap(context,part,width))
+    if(grouped.length===lines.length)return grouped
+  }
+  for(let i=0;i<7&&high-low>1;i++){
+    const mid=(low+high)/2,next=fit(mid)
+    if(next.length>lines.length)low=mid
+    else {high=mid;lines=next}
+  }
   return lines
 }
 
 export function layoutCredits(context,notices,[width,height],position){
   if(!notices.length)return null
   const short=Math.min(width,height),margin=Math.ceil(short*.025)
-  const size=Math.max(11,Math.round(Math.max(13,short*.024)*position.size/100))
-  const pad=Math.ceil(size*.53),step=Math.ceil(size*1.32)
+  const size=Math.max(11,Math.round(Math.max(13,short*.021)*position.size/100))
+  const pad=Math.ceil(size*.38),step=Math.ceil(size*1.26)
   const font='500 '+size+'px system-ui, sans-serif'
+  const previous=context.font
   context.font=font
-  const lines=notices.flatMap(text=>wrap(context,text,width*.8-pad*2))
+  const lines=notices.flatMap(text=>wrap(context,text,width-2*(margin+pad)))
   const wide=Math.ceil(Math.max(...lines.map(line=>context.measureText(line).width)))+pad*2
+  context.font=previous
   const tall=step*lines.length+pad*2
   const dx=width-wide-2*margin,dy=height-tall-2*margin
   const left=margin+Math.round(dx*position.x/100),top=margin+Math.round(dy*position.y/100)
   return {left,top,wide,tall,lines,pad,step,font,size,width,height,dx,dy,overflow:dx<0||dy<0}
 }
 
-export function paintCredits(context,notices,dimensions,position){
+export function paintCredits(context,box,paper=false){
+  if(!box||box.overflow)return
   context.save()
   try{
-    const box=layoutCredits(context,notices,dimensions,position)
-    if(!box||box.overflow)return box
     context.scale(context.canvas.width/box.width,context.canvas.height/box.height)
-    context.fillStyle='rgba(12,18,24,.82)'
-    context.fillRect(box.left,box.top,box.wide,box.tall)
-    context.fillStyle='white';context.textAlign='left';context.textBaseline='middle'
-    box.lines.forEach((line,index)=>context.fillText(line,box.left+box.pad,box.top+box.pad+(index+.5)*box.step))
-    return box
+    context.font=box.font
+    context.fillStyle=paper?'#191c21':'#fff'
+    context.strokeStyle=paper?'#fffdf3':'#14171d'
+    context.lineJoin='round'
+    context.lineWidth=box.size*.155
+    context.textAlign='center'
+    context.textBaseline='middle'
+    const center=box.left+box.wide/2
+    box.lines.forEach((line,index)=>{
+      const y=box.top+box.pad+(index+.5)*box.step
+      context.strokeText(line,center,y)
+      context.fillText(line,center,y)
+    })
   }finally{context.restore()}
 }
 

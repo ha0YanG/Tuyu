@@ -76,8 +76,16 @@
 
 1. 在「地图服务」→「在线地图」展开需要署名的图层，填写署名并勾选「在壁纸上显示署名」。第三方服务条款需要自行核对。仅凭 URL 无法判断所有服务的授权要求。
 2. 如需使用 EOxCloudless 2016，在「卫星纹理」勾选「启用此图层」，点「填入 EOxCloudless 2016」并保存。该预设自动填写署名。对 `eox.at` 及其子域名强制开启画面署名，包括导入的旧配置。其他年份或代理域名请另外核对授权及署名。
-3. 画面加载后，直接拖动署名，或在「图源署名」面板调节水平位置、垂直位置和字号。位置百分比相对于可移动范围，字号以输出短边为基准，最小 11 像素。多个来源合并成一组，独立于城市标题。「恢复默认」回到右下角和 100% 字号。布局仅在当前浏览器保存。
+3. 画面加载后，直接拖动署名，或在「图源署名」面板调节水平位置、垂直位置和字号。位置百分比相对于可移动范围，字号以输出短边为基准，最小 11 像素。多个来源合并成一组，独立于城市标题。「恢复默认」回到底部居中和 100% 字号。已有布局沿用浏览器中保存的位置。多行文字共用中心线，以细描边保持对比度，文字后方不绘制底框。
 4. 实际使用的图层参与署名。关闭图层、把地形或影像强度设为零、图层未加载时，相应署名会移除。多行署名放不下时需调整字号或输出尺寸后再导出。请按最终展示尺寸检查可读性。
+
+### 画面上保留哪些文字
+
+预设图源使用简短署名。以下规则只影响壁纸画面。「地图数据」、复制的署名和 PNG 元数据仍保留完整来源。自行配置的其他服务和用户补充的地区声明按原文排版。
+
+- **EOxCloudless 2016**　按 [EOX 官方 FAQ](https://cloudless.eox.at/documentation/faq) 保留指定的影像名称、网址、公司和数据年份。图片上显示 `EOxCloudless https://cloudless.eox.at by EOX IT Services GmbH (Contains modified Copernicus Sentinel data 2016)`。分享时请随图提供改色说明和 [CC BY 4.0 许可链接](https://creativecommons.org/licenses/by/4.0/legalcode.en#s3a)。
+- **路网**　[OpenFreeMap](https://openfreemap.org/) 允许略去自身名称。静态图保留 [OpenMapTiles.org](https://github.com/openmaptiles/openmaptiles/blob/master/LICENSE.md)、© OpenStreetMap 和 [OSMF 要求的版权网址](https://osmfoundation.org/wiki/Licence/Attribution_Guidelines)。
+- **地形**　预设简写为 `Mapzen · USGS / NOAA`，只标记通用来源。各地区的高程提供方不同，使用前请核对下方的地区清单，在「地图服务」的地形署名中补充当地要求的内容。
 
 ## 数据来源与公开使用
 

@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {blankKeys,createProvider,credits,preset,readConfig,validateConfig,validateLayer,eox2016} from '../providers.js'
-import {layoutCredits} from '../attribution.js'
+import {layoutCredits,paintCredits} from '../attribution.js'
 import {withCredits,crc32} from '../png.js'
 
 test('新环境仅加载虚构演示，禁止取图',async t=>{
@@ -65,10 +65,11 @@ test('EOX 旧配置自动补齐画面署名，隐藏影像后保留路网选择'
   const config=validateConfig({...preset,satellite:{...eox2016,visible:false,attribution:'旧配置'}})
   const view={terrain:88,texture:86}
   assert.equal(config.satellite.visible,true)
-  assert.deepEqual(credits(config,view,new Set(),true),[eox2016.attribution])
+  assert.deepEqual(credits(config,view,new Set(),true),['EOxCloudless https://cloudless.eox.at by EOX IT Services GmbH (Contains modified Copernicus Sentinel data 2016)'])
+  assert.ok(credits(config,view,new Set()).includes(eox2016.attribution))
   config.vector.visible=true
-  assert.deepEqual(credits(config,view,new Set(['sat']),true),[preset.vector.attribution])
-  assert.deepEqual(credits(config,{...view,texture:0},new Set(),true),[preset.vector.attribution])
+  assert.deepEqual(credits(config,view,new Set(['sat']),true),['© OpenMapTiles.org © OpenStreetMap openstreetmap.org/copyright'])
+  assert.deepEqual(credits(config,{...view,texture:0},new Set(),true),['© OpenMapTiles.org © OpenStreetMap openstreetmap.org/copyright'])
   assert.equal(credits(config,view,new Set()).length,3)
   assert.deepEqual(credits({...config,mode:'demo'},view,new Set(),true),[])
 })
@@ -102,4 +103,40 @@ test('PNG 含可校验的中英文版权和 XMP 字段，正文像素数据不�
     offset+=length+12
   }
   assert.equal(decoder.decode(bytes.subarray(offset)),'original IDAT')
+})
+
+test('仅精简原样预设的画面署名，保留自定义声明和元数据中的完整链接',()=>{
+  const config=structuredClone(preset),view={terrain:80,texture:60},missing=new Set()
+  config.terrain.visible=true
+  config.vector.visible=true
+  assert.deepEqual(credits(config,view,missing,true),[
+    '© OpenMapTiles.org © OpenStreetMap openstreetmap.org/copyright','Mapzen · USGS / NOAA'
+  ])
+  assert.deepEqual(credits(config,view,missing),[preset.vector.attribution,preset.terrain.attribution])
+  const legacy={...config.vector,attribution:preset.vector.attribution.replace(' https://openmaptiles.org/','')}
+  assert.equal(credits({...config,vector:legacy},view,missing,true)[0],credits(config,view,missing,true)[0])
+  config.terrain.attribution+=' · © Kartverket'
+  config.vector.url='https://example.org/planet'
+  assert.deepEqual(credits(config,view,missing,true),[config.vector.attribution,config.terrain.attribution])
+})
+
+test('多行署名共用中心线，深浅底色都只绘制文字和描边',()=>{
+  const fills=[],strokes=[]
+  const context={
+    canvas:{width:945,height:2048},measureText:text=>({width:text.length*20}),
+    save(){},restore(){},scale(){},
+    strokeText(...args){strokes.push(args)},
+    fillText(...args){fills.push(args);assert.equal(this.textAlign,'center')}
+  }
+  const lines=credits({...preset,satellite:eox2016},{texture:80},new Set(),true)
+  const box=layoutCredits(context,lines,[1890,4096],{x:50,y:100,size:100})
+  assert.equal(box.lines.length,2)
+  assert.equal(box.lines.join(' '),lines[0])
+  for(const paper of [true,false]){
+    paintCredits(context,box,paper)
+    assert.equal(context.fillStyle,paper?'#191c21':'#fff')
+  }
+  assert.equal(fills.length,4)
+  assert.deepEqual(strokes,fills)
+  for(const [,x] of fills)assert.equal(x,945)
 })
