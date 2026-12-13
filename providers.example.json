@@ -4,18 +4,21 @@
   "vector": {
     "enabled": true,
     "type": "tilejson",
+    "visible": false,
     "url": "https://tiles.openfreemap.org/planet",
     "attribution": "OpenFreeMap · © OpenMapTiles https://openmaptiles.org/ · © OpenStreetMap contributors (ODbL) https://www.openstreetmap.org/copyright"
   },
   "terrain": {
     "enabled": true,
     "type": "terrarium",
+    "visible": false,
     "url": "https://s3.amazonaws.com/elevation-tiles-prod/terrarium/{z}/{x}/{y}.png",
     "attribution": "Mapzen Terrain Tiles · USGS / NOAA and regional providers: https://github.com/tilezen/joerd/blob/master/docs/attribution.md"
   },
   "satellite": {
     "enabled": false,
     "type": "xyz",
+    "visible": false,
     "url": "",
     "attribution": ""
   },

@@ -1,6 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {blankKeys,createProvider,credits,preset,readConfig,validateConfig,validateLayer} from '../providers.js'
+import {blankKeys,createProvider,credits,preset,readConfig,validateConfig,validateLayer,eox2016} from '../providers.js'
+import {layoutCredits} from '../attribution.js'
 import {withCredits,crc32} from '../png.js'
 
 test('新环境仅加载虚构演示，禁止取图',async t=>{
@@ -58,6 +59,33 @@ test('署名随实际图层变化，保留自定义影像支持',()=>{
   assert.deepEqual(credits(config,view,new Set()),[preset.vector.attribution,preset.terrain.attribution,sat.attribution])
   assert.deepEqual(credits(config,view,new Set(['sat','dem'])),[preset.vector.attribution])
   assert.deepEqual(credits(preset,{...view,terrain:0},new Set()),[preset.vector.attribution])
+})
+
+test('EOX 旧配置自动补齐画面署名，隐藏影像后保留路网选择',()=>{
+  const config=validateConfig({...preset,satellite:{...eox2016,visible:false,attribution:'旧配置'}})
+  const view={terrain:88,texture:86}
+  assert.equal(config.satellite.visible,true)
+  assert.deepEqual(credits(config,view,new Set(),true),[eox2016.attribution])
+  config.vector.visible=true
+  assert.deepEqual(credits(config,view,new Set(['sat']),true),[preset.vector.attribution])
+  assert.deepEqual(credits(config,{...view,texture:0},new Set(),true),[preset.vector.attribution])
+  assert.equal(credits(config,view,new Set()).length,3)
+  assert.deepEqual(credits({...config,mode:'demo'},view,new Set(),true),[])
+})
+
+test('署名在手机、横屏和手表预设的四角均不被裁切，超长署名提示调整',()=>{
+  const ctx={measureText(text){return {width:parseInt(this.font.split(' ')[1])*text.length*.57}}}
+  for(const dim of [[1890,4096],[4096,2304],[272,340]]){
+    for(const x of [0,100])for(const y of [0,100]){
+      const box=layoutCredits(ctx,[eox2016.attribution],dim,{x,y,size:100})
+      assert.ok(!box.overflow&&box.left>0&&box.top>0)
+      assert.ok(box.left+box.wide<dim[0]&&box.top+box.tall<dim[1])
+      assert.equal(box.lines.join('').replaceAll(' ',''),eox2016.attribution.replaceAll(' ',''))
+    }
+  }
+  assert.ok(layoutCredits(ctx,['a'.repeat(1800)],[272,340],{x:0,y:0,size:200}).overflow)
+  const watch=size=>layoutCredits(ctx,['来源'],[272,340],{x:0,y:0,size}).size
+  assert.ok(watch(70)<watch(100)&&watch(100)<watch(145))
 })
 
 test('PNG 含可校验的中英文版权和 XMP 字段，正文像素数据不变',async()=>{

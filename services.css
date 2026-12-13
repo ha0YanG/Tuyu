@@ -25,6 +25,11 @@ body.full .realMap #board{bottom:28px!important}
 #serviceBody summary span{float:right;font-weight:400;color:#606861;font-size:12px}
 #serviceBody label{gap:8px}
 #serviceBody label input[type=checkbox]{height:16px;width:16px}
+#serviceBody .visibleCredit{display:flex;align-items:center}
+#serviceBody .visibleCredit input{padding:0}
+#serviceBody #useEox,#credit-reset{font-size:12px;color:#a84115}
+#creditHint{font-size:12px;color:#646460;margin-top:6px;line-height:1.55}
+#creditHint.problem{color:#ae3017}
 .layerFields label{display:grid;grid-template-columns:64px minmax(0,1fr);margin-top:8px}
 .layerFields input,.layerFields select{font-size:13px;padding:0 9px;color:#383a38;width:100%;border:1px solid #dcddd9;height:35px;border-radius:7px}
 .layerFields input:focus{border-color:var(--accent);box-shadow:0 0 0 2px #f476351f}

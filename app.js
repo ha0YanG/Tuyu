@@ -3,6 +3,7 @@ import {setupServices} from './settings.js'
 import {credits,preset} from './providers.js'
 import {thumbnailDemo} from './demo.js'
 import {withCredits} from './png.js'
+import {setupCreditLayout,paintCredits} from './attribution.js'
 import {defaultFont,setupFonts} from './fonts.js'
 import {setupPalettes} from './palettes.js'
 import {setupSharing,isWatch,isDuo,ratios,watches,duoScreens,nativeSize} from './sharing.js'
@@ -33,6 +34,8 @@ const search=byId('search'),results=byId('results'),dialog=document.querySelecto
 const controls=[['roads','道路亮度'],['terrain','地形阴影'],['texture','城市纹理']]
 const vertical=byId('vertical'),placement=byId('placement')
 let captionBox,dragLabel,fontBusy=false
+let creditBox=null
+const creditLayout=setupCreditLayout(draw)
 const fonts=setupFonts(font=>{view.font=font;draw()},toast,busy=>{fontBusy=busy;byId('share').disabled=busy;lock()})
 function toast(message){
   clearTimeout(toastTimer);byId('toast').textContent=message;byId('toast').hidden=false
@@ -50,6 +53,7 @@ function exportSize(settings){
 function updateSize(){
   selected('sizes',view.k===0?4:view.k-1)
   byId('pixels').textContent=exportSize(view).join(' × ')+' px'
+  draw()
 }
 function aspect(){
   const watch=isWatch(view),native=nativeSize(view)
@@ -158,9 +162,14 @@ function draw(){
     byId('position').querySelector('span').textContent=format(view).replace('   |   ','  ')
     if(!scene)return
     paint(display,scene,view);captionBox=caption(display,view);updatePlacement()
+    creditBox=paintCredits(display,credits(provider.config,view,scene.missing,true),exportSize(view),creditLayout.position)
+    byId('creditLayout').hidden=!creditBox
+    byId('creditHint').classList.toggle('problem',!!creditBox?.overflow)
+    if(creditBox)byId('creditHint').textContent=creditBox.overflow?'署名超出画面，请调小字号或增大导出尺寸。':'可直接拖动署名。导出字号 '+creditBox.size+' px。'
+    lock()
   })
 }
-function lock(){save.disabled=fontBusy||exporting||loading||!scene||scene.missing.has('map')}
+function lock(){save.disabled=fontBusy||exporting||loading||!scene||scene.missing.has('map')||!!creditBox?.overflow}
 function announce(text,retry=false){
   status.textContent=text;status.hidden=!text
   if(retry){
@@ -229,6 +238,8 @@ function gesture(){
 screen.onpointerdown=event=>{
   if(event.button!==0)return
   screen.setPointerCapture(event.pointerId);pointers.set(event.pointerId,event)
+  if(pointers.size===1&&creditLayout.start(event,creditBox)){screen.classList.add('drag');return}
+  if(pointers.size>1)creditLayout.end()
   dragLabel=pointers.size===1&&overLabel(event)?{start:event.clientY,position:captionBox.position}:null
   screen.classList.toggle('labelMove',!!dragLabel)
   screen.classList.toggle('drag',!dragLabel)
@@ -237,6 +248,7 @@ screen.onpointermove=event=>{
   if(!pointers.size)screen.classList.toggle('labelMove',overLabel(event))
   if(!pointers.has(event.pointerId))return
   const before=gesture();pointers.set(event.pointerId,event);const after=gesture()
+  if(creditLayout.move(event))return
   if(dragLabel){
     positionLabel(dragLabel.position+(event.clientY-dragLabel.start)/screen.getBoundingClientRect().height)
     return
@@ -248,6 +260,7 @@ screen.onpointermove=event=>{
   }
 }
 screen.onlostpointercapture=event=>{
+  creditLayout.end()
   pointers.delete(event.pointerId);dragLabel=null
   if(!pointers.size)screen.classList.remove('drag','labelMove')
 }
@@ -402,12 +415,14 @@ dialog.onclick=event=>{
 }
 save.onclick=async()=>{
   if(save.disabled)return
-  const snapshot={...view},source=scene,sourceConfig=provider.config
+  const snapshot={...view},source=scene,sourceConfig=provider.config,position=creditLayout.position
   exporting=true;lock();save.querySelector('span').textContent='正在导出…'
   try{
     await new Promise(resolve=>setTimeout(resolve,32))
     const output=surface(...exportSize(snapshot))
     paint(output,source,snapshot);caption(output,snapshot)
+    const box=paintCredits(output,credits(sourceConfig,snapshot,source.missing,true),exportSize(snapshot),position)
+    if(box?.overflow)return toast('署名超出画面，请调小字号或增大导出尺寸')
     const blob=await new Promise(resolve=>output.canvas.toBlob(resolve,'image/png'))
     if(!blob)throw new Error('PNG')
     const link=document.createElement('a'),url=URL.createObjectURL(withCredits(blob,credits(sourceConfig,snapshot,source.missing)))

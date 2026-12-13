@@ -1,4 +1,4 @@
-import {preset,blankKeys,labels,formats,kinds,readConfig,writeConfig,validateConfig,validateLayer,createProvider,requiresKey} from './providers.js'
+import {preset,eox2016,isEox,blankKeys,labels,formats,kinds,readConfig,writeConfig,validateConfig,validateLayer,createProvider,requiresKey} from './providers.js'
 import {decodeTile} from './map.js'
 import {parseCities,cityStore} from './cities.js'
 
@@ -33,6 +33,15 @@ export function setupServices(onApply,notify){
     const enabled=byId('enable-'+kind).checked
     byId('tag-'+kind).textContent=!enabled?'已关闭':url===preset[kinds[kind]].url?hosts[kind]:'自定义'
     byId('fields-'+kind).hidden=!enabled
+    const visible=byId('visible-'+kind),required=isEox(url)
+    visible.disabled=required
+    if(required)visible.checked=true
+    byId('mandatory-'+kind).hidden=!required
+    byId('credit-'+kind).readOnly=url.trim()===eox2016.url
+    if(url.trim()===eox2016.url){
+      byId('tag-'+kind).textContent=enabled?'EOxCloudless 2016':'已关闭'
+      byId('credit-'+kind).value=eox2016.attribution
+    }
     cancel(kind)
   }
   function setLayer(kind,value,key=''){
@@ -40,11 +49,13 @@ export function setupServices(onApply,notify){
     byId('type-'+kind).value=value.type
     byId('credit-'+kind).value=value.attribution
     byId('enable-'+kind).checked=value.enabled
+    byId('visible-'+kind).checked=!!value.visible
     byId('key-'+kind).value=key
     updateLabel(kind)
   }
   function getLayer(kind){
     const value={enabled:byId('enable-'+kind).checked,type:byId('type-'+kind).value,url:byId('url-'+kind).value,attribution:byId('credit-'+kind).value}
+    value.visible=byId('visible-'+kind).checked
     const key=byId('key-'+kind).value.trim()
     if(key.length>=6&&(value.url.includes(key)||value.attribution.includes(key)))throw new Error('请勿在地址或署名里填写 API Key')
     return validateLayer(kind,value)
@@ -99,23 +110,26 @@ export function setupServices(onApply,notify){
     group.innerHTML=`<summary>${labels[kind]} <span id="tag-${kind}"></span></summary>
       <label><input type="checkbox" id="enable-${kind}" ${kind==='map'?'disabled':''}> ${kind==='map'?'必需 · OpenMapTiles 图层结构':'启用此图层'}</label>
       <div id="fields-${kind}" class="layerFields">
-        ${kind==='sat'?'<p>仅接入允许重着色及无画面署名导出的服务。未配置时，城市纹理仍会使用路网中的建筑与用地。</p>':''}
+        ${kind==='sat'?'<p>请确认影像允许重着色和导出。未启用影像时仍可调节建筑与用地纹理。</p><button id="useEox">填入 EOxCloudless 2016</button>':''}
         <label>格式<select id="type-${kind}"></select></label>
         <label>地址<input type="url" id="url-${kind}" maxlength="1600" spellcheck="false" autocomplete="off"></label>
         <label>API Key<input type="password" id="key-${kind}" placeholder="可选，用 {key} 代替密钥" autocomplete="off" maxlength="512"></label>
         <label>署名<input id="credit-${kind}" maxlength="600" autocomplete="off"></label>
+        <label class="visibleCredit"><input type="checkbox" id="visible-${kind}"> 在壁纸上显示署名</label>
+        <p id="mandatory-${kind}" hidden>EOX 要求画面内署名，已自动开启。可在右侧或底部的「图源署名」调整位置与字号。</p>
         <div class="row"><button id="test-${kind}">测试连接</button><button id="reset-${kind}">还原预设</button></div>
         <output id="result-${kind}" aria-live="polite"></output>
       </div>`
     panel.append(group)
     for(const [value,label] of Object.entries(formats[kind]))byId('type-'+kind).add(new Option(label,value))
     byId('test-'+kind).onclick=()=>test(kind)
+    if(kind==='sat')byId('useEox').onclick=()=>setLayer(kind,eox2016)
     byId('reset-'+kind).onclick=()=>setLayer(kind,preset[kinds[kind]])
     byId('url-'+kind).oninput=()=>{
       byId('key-'+kind).value=''
       const original=preset[kinds[kind]],credit=byId('credit-'+kind)
       if(byId('url-'+kind).value===original.url)credit.value=original.attribution
-      else if(credit.value===original.attribution)credit.value=''
+      else if(credit.value===original.attribution||credit.value===eox2016.attribution)credit.value=''
     }
     group.oninput=()=>{updateLabel(kind);feedback('')}
   }
