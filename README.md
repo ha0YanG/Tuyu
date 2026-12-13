@@ -16,7 +16,7 @@ npm test
 npm run build
 ```
 
-用新版 Chrome 或 Edge 打开生成的 `dist/图屿-可配置版.html`。构建后的文件可以单独使用。首次安装依赖通常需要联网，演示模式无需地图服务或 API Key。
+用新版 Chrome 或 Edge 打开生成的 `dist/图屿.html`。构建后的文件可以单独使用。首次安装依赖通常需要联网，演示模式无需地图服务或 API Key。
 
 ## 试做一张壁纸
 
